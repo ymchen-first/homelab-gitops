@@ -20,7 +20,7 @@ spec:
       containers:
         - name: counter
           # GitHub Actions 會自動改下面這行的版本，不用手動改
-          image: ghcr.io/ymchen-first/counter:init
+          image: ghcr.io/ymchen-first/counter:1a8b5dd
           ports:
             - name: http
               containerPort: 8080
