@@ -30,7 +30,7 @@ def index():
     except (RedisError, RedisClusterException) as error:
         app.logger.error("Redis error: %s", error)
         return "<h1>Redis 暫時連不上，請稍後重新整理</h1>", 503
-    return f"<h1>第 {count} 次造訪</h1><p>這次由 {socket.gethostname()} 這個 pod 處理</p>"
+    return f"<h1>第 {count} 次來訪</h1><p>這次由 {socket.gethostname()} 這個 pod 處理</p>"
 
 
 @app.get("/healthz")
