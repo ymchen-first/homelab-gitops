@@ -6,5 +6,5 @@ spring:
         cluster:
           refresh:
             adaptive: true                  # 連線出錯時，馬上更新節點清單
-            period: 30s                     # 平常也每 30 秒更新一次
+            period: 5s                     # 平常也每 30 秒更新一次
             dynamic-refresh-sources: false  # 每次都從 DNS 名稱重新查
