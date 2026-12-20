@@ -6,7 +6,7 @@ metadata:
   labels:
     app: redis-cluster
 spec:
-  serviceName: redis-cluster       # 對應 service.yaml，每個 pod 才有自己的 DNS 名稱
+  serviceName: redis-cluster-headless       # 對應 service.yaml，每個 pod 才有自己的 DNS 名稱
   replicas: 3
   podManagementPolicy: Parallel    # 3 個同時啟動
   selector:

@@ -27,7 +27,7 @@ data:
     #!/bin/sh
     # 每個 Redis pod 啟動時執行。
     set -eu
-    SVC="redis-cluster.$POD_NAMESPACE.svc.cluster.local"
+    SVC="redis-cluster-headless.$POD_NAMESPACE.svc.cluster.local"
 
     # pod 重建後 IP 會變。3 個 pod 同時重建時（例如主機重開機），節點只記得彼此的舊 IP，會連不上。
     # 這個迴圈每 5 秒問一次每個節點現在的 IP，和 Redis 記得的不一樣，就用 CLUSTER MEET 重新連上。
@@ -56,7 +56,7 @@ data:
     #!/bin/sh
     # 每次 Argo CD 同步完執行。叢集已經存在就直接結束，所以重複執行也安全。
     set -eu
-    SVC="redis-cluster.$POD_NAMESPACE.svc.cluster.local"
+    SVC="redis-cluster-headless.$POD_NAMESPACE.svc.cluster.local"
 
     nodes=""
     for i in 0 1 2; do
