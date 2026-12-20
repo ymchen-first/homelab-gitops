@@ -19,8 +19,8 @@ data:
     dir /data
     appendonly yes
 
-    # 每個節點最多用 256MB，滿了會拒絕寫入。只當快取用的話，把 noeviction 改成 allkeys-lru
-    maxmemory 256mb
+    # 每個節點最多用 250MB，滿了會拒絕寫入。只當快取用的話，把 noeviction 改成 allkeys-lru
+    maxmemory 250mb
     maxmemory-policy noeviction
 
   start.sh: |
