@@ -31,7 +31,7 @@ jobs:
           TAG="${GITHUB_SHA::7}"
           echo "TAG=$TAG" >> "$GITHUB_ENV"
           echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          docker build --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" -t "$IMAGE:$TAG" src/spring-client
+          docker build --provenance=false --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" -t "$IMAGE:$TAG" src/spring-client
           docker push "$IMAGE:$TAG"
 
       - name: Write new version to deployment.yaml
