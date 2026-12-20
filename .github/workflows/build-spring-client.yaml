@@ -1,0 +1,45 @@
+# src/spring-client 的程式或這個檔案一有改動，GitHub 就自動建置映像檔，
+# 再把新版本寫回 spring-client/deployment.yaml，接著由 Argo CD 部署。
+name: build-spring-client
+
+on:
+  push:
+    branches: [main]
+    paths: ["src/spring-client/**", ".github/workflows/build-spring-client.yaml"]
+  workflow_dispatch: {}          # 也可以在 GitHub 的 Actions 頁面手動執行
+
+permissions:
+  contents: write                # 把新版本寫回這個 repo
+  packages: write                # 上傳映像檔
+
+concurrency: build-spring-client  # 一次只跑一個
+
+env:
+  IMAGE: ghcr.io/ymchen-first/spring-client
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build and push image
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}   # GitHub 自動提供，不用自己建立
+        run: |
+          TAG="${GITHUB_SHA::7}"
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker build --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" -t "$IMAGE:$TAG" src/spring-client
+          docker push "$IMAGE:$TAG"
+
+      - name: Write new version to deployment.yaml
+        run: |
+          sed -i "s#image: $IMAGE:.*#image: $IMAGE:$TAG#" spring-client/deployment.yaml
+          if git diff --quiet; then echo "version unchanged"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Deploy spring-client $TAG"
+          git pull --rebase
+          git push

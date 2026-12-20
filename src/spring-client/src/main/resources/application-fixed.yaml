@@ -1,0 +1,10 @@
+# 只有在 fixed 模式才會套用。工作上的專案要修正時，加的就是這一段。
+spring:
+  data:
+    redis:
+      lettuce:
+        cluster:
+          refresh:
+            adaptive: true                  # 連線出錯時，馬上更新節點清單
+            period: 30s                     # 平常也每 30 秒更新一次
+            dynamic-refresh-sources: false  # 每次都從 DNS 名稱重新查

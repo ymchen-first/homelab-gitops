@@ -1,0 +1,8 @@
+spring:
+  data:
+    redis:
+      cluster:
+        nodes: ${REDIS_NODES}
+      password: ${REDIS_PASSWORD}
+      timeout: 1s
+      connect-timeout: 1s

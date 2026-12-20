@@ -1,0 +1,61 @@
+# Spring Boot 4.0 小程式，用來觀察叢集換 IP 時，Java client 會發生什麼事。
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: spring-client
+  labels:
+    app: spring-client
+spec:
+  replicas: 1                    # 只開一個，才能觀察同一個程式記住了什麼
+  selector:
+    matchLabels:
+      app: spring-client
+  template:
+    metadata:
+      labels:
+        app: spring-client
+    spec:
+      securityContext:
+        runAsNonRoot: true
+      containers:
+        - name: spring-client
+          # GitHub Actions 會自動改下面這行的版本，不用手動改
+          image: ghcr.io/ymchen-first/spring-client:init
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            # default：Spring Boot 4.0 的預設行為
+            # fixed：套用 application-fixed.yaml，會自動更新節點清單
+            - name: SPRING_PROFILES_ACTIVE
+              value: default
+            - name: REDIS_NODES
+              value: redis-cluster-headless.redis.svc.cluster.local:6379
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: redis-auth
+                  key: password
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 60   # Java 啟動比較慢，給它時間
+            periodSeconds: 20
+            timeoutSeconds: 5
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
