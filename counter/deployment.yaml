@@ -1,0 +1,57 @@
+# 計數器網頁。它不存任何資料，所以用 Deployment，不用 StatefulSet。
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: counter
+  labels:
+    app: counter
+spec:
+  replicas: 2                    # 兩個一樣的 pod，共用 Redis 裡的同一個數字
+  selector:
+    matchLabels:
+      app: counter
+  template:
+    metadata:
+      labels:
+        app: counter
+    spec:
+      securityContext:
+        runAsNonRoot: true
+      containers:
+        - name: counter
+          # GitHub Actions 會自動改下面這行的版本，不用手動改
+          image: ghcr.io/ymchen-first/counter:init
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: REDIS_HOST   # 我們的 headless DNS
+              value: redis-cluster-headless.redis.svc.cluster.local
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: redis-auth
+                  key: password
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 20
+            timeoutSeconds: 5
+          resources:
+            requests:
+              cpu: 50m
+              memory: 96Mi
+            limits:
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
