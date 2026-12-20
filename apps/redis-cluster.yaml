@@ -16,7 +16,7 @@ spec:
     namespace: redis
   syncPolicy:
     syncOptions:
-      - CreateNamespace=trues
+      - CreateNamespace=true
     automated:
       prune: true       # Git 刪掉的東西，叢集也跟著刪
       selfHeal: true    # 有人手動改了叢集，自動改回 Git 的版本
