@@ -10,6 +10,8 @@ data:
     cluster-enabled yes
     cluster-config-file nodes.conf
     cluster-node-timeout 5000
+    cluster-bus-port-protected-mode no
+
     # 告訴程式該去找哪個節點時，回傳 DNS 名稱，不回傳會變動的 pod IP
     cluster-preferred-endpoint-type hostname
 
