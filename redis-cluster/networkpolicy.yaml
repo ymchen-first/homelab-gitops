@@ -1,0 +1,21 @@
+# 6379 有密碼，叢集裡的程式都能連。16379 沒有密碼，只允許 3 個 Redis pod 互相連。
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: redis-cluster
+  labels:
+    app: redis-cluster
+spec:
+  podSelector:
+    matchLabels:
+      app: redis-cluster
+  policyTypes: ["Ingress"]
+  ingress:
+    - ports:
+        - port: 6379
+    - from:
+        - podSelector:
+            matchLabels:
+              app: redis-cluster
+      ports:
+        - port: 16379
