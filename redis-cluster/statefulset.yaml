@@ -1,0 +1,98 @@
+# 3 個 Redis 節點。StatefulSet 讓每個 pod 有固定的名字（redis-cluster-0、-1、-2）和自己的硬碟空間。
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: redis-cluster
+  labels:
+    app: redis-cluster
+spec:
+  serviceName: redis-cluster       # 對應 service.yaml，每個 pod 才有自己的 DNS 名稱
+  replicas: 3
+  podManagementPolicy: Parallel    # 3 個同時啟動
+  selector:
+    matchLabels:
+      app: redis-cluster
+  template:
+    metadata:
+      labels:
+        app: redis-cluster
+      annotations:
+        config-version: "1"        # 改 configmap.yaml 時加 1
+    spec:
+      securityContext:             # 不用 root 執行
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 1000
+        fsGroup: 1000
+      topologySpreadConstraints:   # 現在只有 1 台主機，3 個 pod 會在一起；以後加主機會盡量分散
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app: redis-cluster
+      containers:
+        - name: redis
+          image: redis:8.12.2-alpine
+          command: ["sh", "/etc/redis/start.sh"]
+          ports:
+            - name: redis
+              containerPort: 6379
+            - name: bus
+              containerPort: 16379
+          env:
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: POD_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+            - name: POD_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.podIP
+            - name: REDISCLI_AUTH  # redis-cli 會自動用這個變數當密碼
+              valueFrom:
+                secretKeyRef:
+                  name: redis-auth
+                  key: password
+          readinessProbe:
+            exec:
+              command: ["sh", "-c", "redis-cli ping | grep -q PONG"]
+            periodSeconds: 5
+            timeoutSeconds: 5
+          livenessProbe:
+            tcpSocket:
+              port: redis
+            initialDelaySeconds: 20
+            periodSeconds: 10
+            failureThreshold: 6
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 512Mi        # maxmemory 的兩倍，留空間給寫硬碟時的暫時用量
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: config
+              mountPath: /etc/redis
+      volumes:
+        - name: config
+          configMap:
+            name: redis-cluster-config
+  volumeClaimTemplates:            # 每個 pod 各自一份 1GB 空間，pod 重建後資料還在
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 1Gi

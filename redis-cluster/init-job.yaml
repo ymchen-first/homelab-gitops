@@ -1,0 +1,49 @@
+# 3 個 Redis 剛啟動時互不認識，這個 Job 負責把它們組成一個叢集。
+# PostSync：Argo CD 等 StatefulSet 健康之後才執行它。
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: redis-cluster-init
+  labels:
+    app: redis-cluster-init
+  annotations:
+    argocd.argoproj.io/hook: PostSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: 3
+  activeDeadlineSeconds: 300
+  template:
+    metadata:
+      labels:
+        app: redis-cluster-init
+    spec:
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 1000
+      containers:
+        - name: init
+          image: redis:8.12.2-alpine
+          command: ["sh", "/etc/redis/create-cluster.sh"]
+          env:
+            - name: POD_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+            - name: REDISCLI_AUTH
+              valueFrom:
+                secretKeyRef:
+                  name: redis-auth
+                  key: password
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: config
+              mountPath: /etc/redis
+      volumes:
+        - name: config
+          configMap:
+            name: redis-cluster-config

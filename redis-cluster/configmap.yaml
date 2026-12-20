@@ -1,0 +1,75 @@
+# 改了這個檔案後，把 statefulset.yaml 裡的 config-version 加 1，pod 才會重啟並讀到新設定。
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: redis-cluster-config
+  labels:
+    app: redis-cluster
+data:
+  redis.conf: |
+    cluster-enabled yes
+    cluster-config-file nodes.conf
+    cluster-node-timeout 5000
+    # 告訴程式該去找哪個節點時，回傳 DNS 名稱，不回傳會變動的 pod IP
+    cluster-preferred-endpoint-type hostname
+
+    # 資料寫進硬碟
+    dir /data
+    appendonly yes
+
+    # 每個節點最多用 256MB，滿了會拒絕寫入。只當快取用的話，把 noeviction 改成 allkeys-lru
+    maxmemory 256mb
+    maxmemory-policy noeviction
+
+  start.sh: |
+    #!/bin/sh
+    # 每個 Redis pod 啟動時執行。
+    set -eu
+    SVC="redis-cluster.$POD_NAMESPACE.svc.cluster.local"
+
+    # pod 重建後 IP 會變。3 個 pod 同時重建時（例如主機重開機），節點只記得彼此的舊 IP，會連不上。
+    # 這個迴圈每 5 秒問一次每個節點現在的 IP，和 Redis 記得的不一樣，就用 CLUSTER MEET 重新連上。
+    rejoin() {
+      while sleep 5; do
+        nodes=$(redis-cli cluster nodes 2>/dev/null) || continue        # Redis 還在啟動
+        if [ "$(echo "$nodes" | wc -l)" -lt 3 ]; then continue; fi      # 叢集還沒建立
+        for i in 0 1 2; do
+          ip=$(timeout 3 redis-cli -h "redis-cluster-$i.$SVC" config get cluster-announce-ip 2>/dev/null | tail -n 1)
+          if [ -n "$ip" ] && ! echo "$nodes" | grep -q " $ip:6379@16379,redis-cluster-$i\."; then
+            echo "redis-cluster-$i is now at $ip, rejoining"
+            redis-cli cluster meet "$ip" 6379 >/dev/null || true
+          fi
+        done
+      done
+    }
+    rejoin &
+
+    exec redis-server /etc/redis/redis.conf \
+      --requirepass "$REDISCLI_AUTH" \
+      --masterauth "$REDISCLI_AUTH" \
+      --cluster-announce-ip "$POD_IP" \
+      --cluster-announce-hostname "$POD_NAME.$SVC"
+
+  create-cluster.sh: |
+    #!/bin/sh
+    # 每次 Argo CD 同步完執行。叢集已經存在就直接結束，所以重複執行也安全。
+    set -eu
+    SVC="redis-cluster.$POD_NAMESPACE.svc.cluster.local"
+
+    nodes=""
+    for i in 0 1 2; do
+      host="redis-cluster-$i.$SVC"
+      until [ "$(redis-cli -h "$host" ping 2>/dev/null)" = "PONG" ]; do
+        echo "waiting for $host"
+        sleep 2
+      done
+      ip=$(redis-cli -h "$host" config get cluster-announce-ip | tail -n 1)
+      nodes="$nodes $ip:6379"
+    done
+
+    if redis-cli -h "redis-cluster-0.$SVC" cluster info | grep -q 'cluster_slots_assigned:16384'; then
+      echo "cluster already exists, nothing to do"
+      exit 0
+    fi
+
+    redis-cli --cluster create $nodes --cluster-replicas 0 --cluster-yes

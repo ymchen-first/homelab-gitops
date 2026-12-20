@@ -1,0 +1,23 @@
+# 告訴 Argo CD：把這個 Git repo 的 redis-cluster 資料夾部署到叢集的 redis namespace。
+# 這個檔案只需要手動 kubectl apply 一次。
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: redis-cluster
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/ymchen-first/homelab-gitops.git   # 改成你的 repo
+    targetRevision: main
+    path: redis-cluster
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: redis
+  syncPolicy:
+    syncOptions:
+      - CreateNamespace=true
+    # 第一次先手動按 Sync。確認沒問題後，拿掉下面 3 行的 # 就會自動同步。
+    # automated:
+    #   prune: true       # Git 刪掉的東西，叢集也跟著刪
+    #   selfHeal: true    # 有人手動改了叢集，自動改回 Git 的版本
