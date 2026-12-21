@@ -1,5 +1,6 @@
 package demo;
 
+import java.time.Duration;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
@@ -80,7 +81,13 @@ public class RedisCheck {
             RedisClusterClient client = (RedisClusterClient) factory.getRequiredNativeClient();
             TreeSet<String> hosts = new TreeSet<>();
             for (RedisClusterNode node : client.getPartitions()) {
-                RedisClient client1 = RedisClient.create(node.getUri().getHost());
+                RedisURI uri = RedisURI.builder()
+                        .withHost(node.getUri().getHost())
+                        .withPort(node.getUri().getPort())
+                        .withPassword(password.toCharArray())
+                        .withTimeout(Duration.ofSeconds(1))
+                        .build();
+                RedisClient client1 = RedisClient.create(uri);
                 try (StatefulRedisConnection<String, String> conn = client1.connect()){
                     RedisCommands<String, String> commands = conn.sync();
                     String result = commands.ping();
