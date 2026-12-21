@@ -76,9 +76,8 @@ public class RedisCheck {
             RedisClusterClient client = (RedisClusterClient) factory.getRequiredNativeClient();
             TreeSet<String> hosts = new TreeSet<>();
             for (RedisClusterNode node : client.getPartitions()) {
-                try {
-                    RedisClient client1 = RedisClient.create(node.getUri());
-                    StatefulRedisConnection<String, String> conn = client1.connect();
+                RedisClient client1 = RedisClient.create(node.getUri().getHost());
+                try (StatefulRedisConnection<String, String> conn = client1.connect()){
                     RedisCommands<String, String> commands = conn.sync();
                     String result = commands.ping();
                     if (result.equals("PONG")) {
