@@ -45,6 +45,8 @@ public class RedisCheck {
     private final Deque<String> history = new ConcurrentLinkedDeque<>();
     private volatile String status = "還在啟動";
 
+
+
     public RedisCheck(StringRedisTemplate redis, LettuceConnectionFactory factory, Environment env) {
         this.redis = redis;
         this.factory = factory;
