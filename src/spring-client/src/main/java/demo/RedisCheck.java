@@ -40,6 +40,7 @@ public class RedisCheck {
     public RedisCheck(StringRedisTemplate redis, LettuceConnectionFactory factory, Environment env) {
         this.redis = redis;
         this.factory = factory;
+
         this.env = env;
     }
 
@@ -54,7 +55,7 @@ public class RedisCheck {
                 log.debug("{} failed", key, e);
             }
         }
-        String now = ok + "/3 個節點可用，記住的位址：" + rememberedNodes();
+        String now = ok + "/3 個節點可用，連線的位址：" + connectedNodes();
         if (!now.equals(status)) {
             status = now;
             String time = LocalTime.now(ZoneId.of("Asia/Taipei")).truncatedTo(ChronoUnit.SECONDS).toString();
@@ -67,12 +68,13 @@ public class RedisCheck {
     }
 
     /** 直接問 Lettuce 它手上的節點清單，這就是換 IP 之後會過期的那一份。 */
-    private String rememberedNodes() {
+    private String connectedNodes() {
         try {
             RedisClusterClient client = (RedisClusterClient) factory.getRequiredNativeClient();
             TreeSet<String> hosts = new TreeSet<>();
             for (RedisClusterNode node : client.getPartitions()) {
-                hosts.add(node.getUri().getHost());
+                if(node.isConnected())
+                    hosts.add(node.getUri().getHost());
             }
             return String.join("、", hosts);
         } catch (RuntimeException e) {
