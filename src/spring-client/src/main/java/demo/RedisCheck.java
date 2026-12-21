@@ -17,6 +17,7 @@ import io.lettuce.core.api.sync.RedisCommands;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.SpringBootVersion;
 import org.springframework.core.env.Environment;
 import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory;
@@ -33,6 +34,9 @@ public class RedisCheck {
 
     /** 這 3 個 key 剛好分別存在 3 個節點上。 */
     private static final List<String> KEYS = List.of("spring-2", "spring-4", "spring-1");
+
+    @Value("${spring.data.redis.password}")
+    private String password;
 
     private final StringRedisTemplate redis;
     private final LettuceConnectionFactory factory;
