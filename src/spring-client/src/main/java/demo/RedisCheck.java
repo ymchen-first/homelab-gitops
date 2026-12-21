@@ -93,6 +93,7 @@ public class RedisCheck {
                 try (StatefulRedisConnection<String, String> conn = client1.connect()){
                     RedisCommands<String, String> commands = conn.sync();
                     String result = commands.ping();
+                    log.info("Ping to {}, result {}",node.getUri().getHost(), result);
                     hosts.add(node.getUri().getHost());
                 } catch (Exception e) {
                     log.error("Cannot connect to node: " + node.getUri().getHost() +" with error", e);
