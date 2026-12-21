@@ -98,6 +98,7 @@ public class RedisCheck {
                 } catch (Exception e) {
                     log.error("Cannot connect to node: " + node.getUri().getHost() +" with error", e);
                 }
+                client1.shutdown();
             }
             return String.join("、", hosts);
         } catch (RuntimeException e) {
