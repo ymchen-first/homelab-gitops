@@ -11,6 +11,9 @@ import java.util.concurrent.ConcurrentLinkedDeque;
 import io.lettuce.core.LettuceVersion;
 import io.lettuce.core.cluster.RedisClusterClient;
 import io.lettuce.core.cluster.models.partitions.RedisClusterNode;
+import io.lettuce.core.*;
+import io.lettuce.core.api.StatefulRedisConnection;
+import io.lettuce.core.api.sync.RedisCommands;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -73,8 +76,17 @@ public class RedisCheck {
             RedisClusterClient client = (RedisClusterClient) factory.getRequiredNativeClient();
             TreeSet<String> hosts = new TreeSet<>();
             for (RedisClusterNode node : client.getPartitions()) {
-                if(node.isConnected())
-                    hosts.add(node.getUri().getHost());
+                try {
+                    RedisClient client1 = RedisClient.create(node.getUri());
+                    StatefulRedisConnection<String, String> conn = client1.connect();
+                    RedisCommands<String, String> commands = conn.sync();
+                    String result = commands.ping();
+                    if (result.equals("PONG")) {
+                        hosts.add(node.getUri().getHost());
+                    }
+                } catch (Exception e) {
+                    log.error("Cannot connect to node: " + node.getUri().getHost() +" with error", e);
+                }
             }
             return String.join("、", hosts);
         } catch (RuntimeException e) {
