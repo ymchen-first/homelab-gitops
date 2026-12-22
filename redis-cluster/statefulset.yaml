@@ -17,7 +17,7 @@ spec:
       labels:
         app: redis-cluster
       annotations:
-        config-version: "4"        # 改 configmap.yaml 時加 1
+        config-version: "5"        # 改 configmap.yaml 時加 1
     spec:
       securityContext:             # 不用 root 執行
         runAsNonRoot: true
