@@ -115,7 +115,7 @@ public class RedisCheck {
                 <p>目前模式：%s</p>
                 <h2>%s</h2>
                 <h3>變化紀錄（最新的在最上面）</h3>
-                <pre>%s</pre>
+                <p>%s</p>
                 """.formatted(SpringBootVersion.getVersion(), LettuceVersion.getVersion(),
                 String.join(",", env.getActiveProfiles()), status, String.join("\n", history));
     }
