@@ -1,6 +1,6 @@
 # Headless Service：沒有虛擬 IP，DNS 直接回傳 3 個 Redis pod 的 IP。
 #   redis-cluster.redis.svc.cluster.local                   -> 3 個 pod 的 IP
-#   redis-cluster-0.redis-cluster.redis.svc.cluster.local   -> 第 1 個 pod 的 IP（-1、-2 以此類推）
+#   redis-0.redis-cluster.redis.svc.cluster.local   -> 第 1 個 pod 的 IP（-1、-2 以此類推）
 apiVersion: v1
 kind: Service
 metadata:

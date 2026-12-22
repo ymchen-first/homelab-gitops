@@ -36,9 +36,9 @@ data:
         nodes=$(redis-cli cluster nodes 2>/dev/null) || continue        # Redis 還在啟動
         if [ "$(echo "$nodes" | wc -l)" -lt 3 ]; then continue; fi      # 叢集還沒建立
         for i in 0 1 2; do
-          ip=$(timeout 3 redis-cli -h "redis-cluster-$i.$SVC" config get cluster-announce-ip 2>/dev/null | tail -n 1)
+          ip=$(timeout 3 redis-cli -h "redis-$i.$SVC" config get cluster-announce-ip 2>/dev/null | tail -n 1)
           if [ -n "$ip" ] && ! echo "$nodes" | grep -q " $ip:6379@16379,redis-cluster-$i\."; then
-            echo "redis-cluster-$i is now at $ip, rejoining"
+            echo "redis-$i is now at $ip, rejoining"
             redis-cli cluster meet "$ip" 6379 >/dev/null || true
           fi
         done
@@ -60,7 +60,7 @@ data:
 
     nodes=""
     for i in 0 1 2; do
-      host="redis-cluster-$i.$SVC"
+      host="redis-$i.$SVC"
       until [ "$(redis-cli -h "$host" ping 2>/dev/null)" = "PONG" ]; do
         echo "waiting for $host"
         sleep 2
@@ -69,7 +69,7 @@ data:
       nodes="$nodes $ip:6379"
     done
 
-    if redis-cli -h "redis-cluster-0.$SVC" cluster info | grep -q 'cluster_slots_assigned:16384'; then
+    if redis-cli -h "redis-0.$SVC" cluster info | grep -q 'cluster_slots_assigned:16384'; then
       echo "cluster already exists, nothing to do"
       exit 0
     fi
