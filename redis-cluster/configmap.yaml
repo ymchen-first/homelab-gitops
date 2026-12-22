@@ -37,7 +37,7 @@ data:
         if [ "$(echo "$nodes" | wc -l)" -lt 3 ]; then continue; fi      # 叢集還沒建立
         for i in 0 1 2; do
           ip=$(timeout 3 redis-cli -h "redis-$i.$SVC" config get cluster-announce-ip 2>/dev/null | tail -n 1)
-          if [ -n "$ip" ] && ! echo "$nodes" | grep -q " $ip:6379@16379,redis-cluster-$i\."; then
+          if [ -n "$ip" ] && ! echo "$nodes" | grep -q " $ip:6379@16379,redis-$i\."; then
             echo "redis-$i is now at $ip, rejoining"
             redis-cli cluster meet "$ip" 6379 >/dev/null || true
           fi
