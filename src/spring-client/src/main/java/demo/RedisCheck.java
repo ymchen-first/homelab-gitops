@@ -117,7 +117,7 @@ public class RedisCheck {
                 <h3>變化紀錄（最新的在最上面）</h3>
                 <p>%s</p>
                 """.formatted(SpringBootVersion.getVersion(), LettuceVersion.getVersion(),
-                String.join(",", env.getActiveProfiles()), status, String.join("\n", history));
+                String.join(",", env.getActiveProfiles()), status, String.join("\n<br/>", history));
     }
 
     @GetMapping("/healthz")
