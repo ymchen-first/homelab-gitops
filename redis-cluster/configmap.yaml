@@ -12,9 +12,6 @@ data:
     cluster-node-timeout 5000
     cluster-bus-port-protected-mode no
 
-    # 告訴程式該去找哪個節點時，回傳 DNS 名稱，不回傳會變動的 pod IP
-    cluster-preferred-endpoint-type hostname
-
     # 資料寫進硬碟
     dir /data
     appendonly yes
@@ -36,8 +33,10 @@ data:
         nodes=$(redis-cli cluster nodes 2>/dev/null) || continue        # Redis 還在啟動
         if [ "$(echo "$nodes" | wc -l)" -lt 3 ]; then continue; fi      # 叢集還沒建立
         for i in 0 1 2; do
-          ip=$(timeout 3 redis-cli -h "redis-$i.$SVC" config get cluster-announce-ip 2>/dev/null | tail -n 1)
-          if [ -n "$ip" ] && ! echo "$nodes" | grep -q " $ip:6379@16379,redis-$i\."; then
+          host="redis-$i.$SVC"
+          ip=$(timeout 3 redis-cli -h "$host" config get cluster-announce-ip 2>/dev/null | tail -n 1)
+          id=$(timeout 3 redis-cli -h "$host" cluster myid 2>/dev/null | tail -n 1)
+          if [ -n "$ip" ] && [ -n "$id" ] && ! echo "$nodes" | grep -q "^$id $ip:6379@"; then
             echo "redis-$i is now at $ip, rejoining"
             redis-cli cluster meet "$ip" 6379 >/dev/null || true
           fi
@@ -46,11 +45,18 @@ data:
     }
     rejoin &
 
+    # ANNOUNCE 寫在 statefulset.yaml。ip：只公布 IP。hostname：公布名字，指路時也用名字（解法一）。
+    if [ "${ANNOUNCE:-ip}" = "hostname" ]; then
+      set -- --cluster-announce-hostname "$POD_NAME.$SVC" --cluster-preferred-endpoint-type hostname
+    else
+      set --
+    fi
+
     exec redis-server /etc/redis/redis.conf \
       --requirepass "$REDISCLI_AUTH" \
       --masterauth "$REDISCLI_AUTH" \
       --cluster-announce-ip "$POD_IP" \
-      --cluster-announce-hostname "$POD_NAME.$SVC"
+      "$@"
 
   create-cluster.sh: |
     #!/bin/sh
