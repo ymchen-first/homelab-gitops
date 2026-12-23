@@ -20,7 +20,7 @@ spec:
       containers:
         - name: spring-client
           # GitHub Actions 會自動改下面這行的版本，不用手動改
-          image: ghcr.io/ymchen-first/spring-client:f48d2cd
+          image: ghcr.io/ymchen-first/spring-client:75de51e
           ports:
             - name: http
               containerPort: 8080
