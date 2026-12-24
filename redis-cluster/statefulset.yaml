@@ -54,7 +54,7 @@ spec:
                 fieldRef:
                   fieldPath: status.podIP
             - name: ANNOUNCE       # ip = 只公布 IP（跟案主一樣），hostname = 公布名字（解法一）
-              value: ip
+              value: hostname
             - name: REDISCLI_AUTH  # redis-cli 會自動用這個變數當密碼
               valueFrom:
                 secretKeyRef:
