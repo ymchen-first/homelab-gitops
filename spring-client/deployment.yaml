@@ -28,7 +28,7 @@ spec:
             # default：Spring Boot 4.0 的預設行為
             # fixed：套用 application-fixed.yaml，會自動更新節點清單
             - name: SPRING_PROFILES_ACTIVE
-              value: fixed
+              value: default
             - name: REDIS_NODES
               value: redis-cluster-headless.redis.svc.cluster.local:6379
             - name: REDIS_PASSWORD
